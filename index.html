@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Akute Porphyrie in der Notaufnahme – Lerntool</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: {
+      colors: { clinic: { 50: '#f5f8fc', 100: '#eaf1f9' } },
+      fontFamily: { sans: ['Inter', 'system-ui', 'Segoe UI', 'Roboto', 'sans-serif'] }
+    } } }
+  </script>
+  <style>
+    html { scroll-behavior: smooth; }
+    body { background-color: #f5f8fc; }
+
+    /* Tab-Wechsel */
+    .tab-panel { display: none; opacity: 0; transform: translateY(16px) scale(.99); transition: opacity .45s ease, transform .45s ease; }
+    .tab-panel.active { display: block; }
+    .tab-panel.show { opacity: 1; transform: translateY(0) scale(1); }
+
+    /* Hotspots */
+    .hotspot { position: absolute; cursor: pointer; animation: bob 3.6s ease-in-out infinite; }
+    .hotspot:nth-of-type(2) { animation-delay: .4s; }
+    .hotspot:nth-of-type(3) { animation-delay: .8s; }
+    .hotspot:nth-of-type(4) { animation-delay: 1.2s; }
+    .hotspot:nth-of-type(5) { animation-delay: 1.6s; }
+    @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+    .hotspot .pulse-ring { position: absolute; inset: 0; border-radius: 9999px; box-shadow: 0 0 0 0 rgba(37,99,235,.55); animation: pulse 2.2s infinite; pointer-events: none; }
+    .hotspot .pulse-ring.green { box-shadow: 0 0 0 0 rgba(22,163,74,.55); animation: pulse-green 2.2s infinite; }
+    .hotspot .pulse-ring.amber { box-shadow: 0 0 0 0 rgba(217,119,6,.55); animation: pulse-amber 2.2s infinite; }
+    .hotspot .pulse-ring.red   { box-shadow: 0 0 0 0 rgba(220,38,38,.55); animation: pulse-red 2.2s infinite; }
+    .hotspot .pulse-ring.violet{ box-shadow: 0 0 0 0 rgba(124,58,237,.55); animation: pulse-violet 2.2s infinite; }
+    @keyframes pulse        { 70% { box-shadow: 0 0 0 16px rgba(37,99,235,0); } 100% { box-shadow: 0 0 0 0 rgba(37,99,235,0); } }
+    @keyframes pulse-green  { 70% { box-shadow: 0 0 0 16px rgba(22,163,74,0); } 100% { box-shadow: 0 0 0 0 rgba(22,163,74,0); } }
+    @keyframes pulse-amber  { 70% { box-shadow: 0 0 0 16px rgba(217,119,6,0); } 100% { box-shadow: 0 0 0 0 rgba(217,119,6,0); } }
+    @keyframes pulse-red    { 70% { box-shadow: 0 0 0 16px rgba(220,38,38,0); } 100% { box-shadow: 0 0 0 0 rgba(220,38,38,0); } }
+    @keyframes pulse-violet { 70% { box-shadow: 0 0 0 16px rgba(124,58,237,0); } 100% { box-shadow: 0 0 0 0 rgba(124,58,237,0); } }
+    .hotspot-dot { transition: transform .2s ease; }
+    .hotspot:hover .hotspot-dot { transform: scale(1.18); }
+    .hotspot.is-active .hotspot-dot { transform: scale(1.25); }
+    .done-badge { position: absolute; top: -6px; right: -6px; width: 17px; height: 17px; border-radius: 9999px; background: #16a34a; color: #fff; font-size: 11px; line-height: 17px; text-align: center; opacity: 0; transform: scale(.3); transition: opacity .3s ease, transform .3s cubic-bezier(.2,.8,.3,1.4); box-shadow: 0 0 0 2px #fff; }
+    .hotspot.done .done-badge { opacity: 1; transform: scale(1); }
+
+    /* gesperrte Hotspots (nicht in dieser Phase) */
+    .is-hotspot.locked { opacity: .3; filter: grayscale(.6); pointer-events: none; }
+    .hotspot.locked .pulse-ring { animation: none; opacity: 0; }
+
+    /* Modal */
+    #overlay, #cert-overlay { transition: opacity .3s ease; }
+    .panel-card { transition: opacity .35s ease, transform .35s cubic-bezier(.2,.8,.3,1.2); opacity: 0; transform: scale(.9) translateY(10px); }
+    .panel-card.show { opacity: 1; transform: scale(1) translateY(0); }
+
+    /* Häkchen / Kreuz */
+    .draw-path { stroke-dasharray: 100; stroke-dashoffset: 100; }
+    .draw-path.run { animation: draw .6s ease forwards; }
+    .draw-path.run.delay { animation-delay: .25s; }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+    .icon-pop { transform: scale(.4); opacity: 0; transition: transform .4s cubic-bezier(.2,.8,.3,1.4), opacity .4s ease; }
+    .icon-pop.show { transform: scale(1); opacity: 1; }
+
+    /* Play-Button + Shimmer */
+    .play-btn { transition: transform .25s ease, background-color .25s ease; position: relative; }
+    .video-ph:hover .play-btn { transform: scale(1.08); background-color: rgba(255,255,255,.95); }
+    .play-btn::after { content: ''; position: absolute; inset: 0; border-radius: 9999px; box-shadow: 0 0 0 0 rgba(255,255,255,.7); animation: playpulse 2.4s infinite; }
+    @keyframes playpulse { 70% { box-shadow: 0 0 0 22px rgba(255,255,255,0); } 100% { box-shadow: 0 0 0 0 rgba(255,255,255,0); } }
+    .video-ph::before { content: ''; position: absolute; inset: 0; background: linear-gradient(120deg, transparent 32%, rgba(255,255,255,.5) 50%, transparent 68%); transform: translateX(-100%); animation: shimmer 3.6s infinite; pointer-events: none; }
+    @keyframes shimmer { 0% { transform: translateX(-100%); } 60%,100% { transform: translateX(100%); } }
+
+    /* Tropfen / EKG / Atmung */
+    .drip { animation: drip 1.8s infinite ease-in; }
+    @keyframes drip { 0% { transform: translateY(0); opacity: 0; } 10% { opacity: 1; } 80% { transform: translateY(26px); opacity: 1; } 100% { transform: translateY(28px); opacity: 0; } }
+    .ekg-line { stroke-dasharray: 300; stroke-dashoffset: 300; animation: ekg 2.5s linear infinite; }
+    .ekg-line.crit { stroke: #f87171 !important; animation: ekg 1.1s linear infinite; }
+    @keyframes ekg { to { stroke-dashoffset: 0; } }
+    .breath { animation: breathe 4s ease-in-out infinite; }
+    @keyframes breathe { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+
+    /* Optionen / Quiz */
+    .opt-btn { transition: all .2s ease; }
+    .opt-btn:hover:not(:disabled) { border-color: #93c5fd; background: #eff6ff; }
+    .opt-btn.correct { border-color: #16a34a; background: #f0fdf4; color: #166534; }
+    .opt-btn.wrong { border-color: #dc2626; background: #fef2f2; color: #991b1b; animation: shake .4s; }
+    @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+    .fb-wrap { max-height: 0; overflow: hidden; opacity: 0; transition: max-height .4s ease, opacity .4s ease; }
+    .fb-wrap.show { max-height: 360px; opacity: 1; }
+    .celebrate { animation: pop-bounce .6s cubic-bezier(.2,.8,.3,1.4); }
+    @keyframes pop-bounce { 0% { transform: scale(.6); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+
+    /* Krampfanfall */
+    .seizing { animation: seizure .1s infinite; }
+    @keyframes seizure { 0%{transform:translate(0,0)} 20%{transform:translate(-4px,2px)} 40%{transform:translate(4px,-3px)} 60%{transform:translate(-3px,-2px)} 80%{transform:translate(3px,3px)} 100%{transform:translate(-2px,1px)} }
+    #seizure-flash { position: fixed; inset: 0; background: rgba(220,38,38,.18); z-index: 45; pointer-events: none; opacity: 0; transition: opacity .2s ease; }
+    #seizure-flash.show { opacity: 1; animation: flash .5s infinite; }
+    @keyframes flash { 0%,100% { opacity: .05; } 50% { opacity: .28; } }
+
+    /* Toasts */
+    #toasts { position: fixed; top: 80px; right: 16px; z-index: 60; display: flex; flex-direction: column; gap: 10px; }
+    .toast { transform: translateX(120%); opacity: 0; transition: transform .45s cubic-bezier(.2,.8,.3,1.2), opacity .45s ease; }
+    .toast.show { transform: translateX(0); opacity: 1; }
+
+    /* Konfetti */
+    .confetti-piece { position: fixed; top: -12px; width: 9px; height: 15px; z-index: 70; pointer-events: none; will-change: transform; }
+    @keyframes fall { to { transform: translateY(108vh) rotate(720deg); } }
+
+    .step-dot { transition: all .4s ease; }
+
+    @media print {
+      body { background: #fff; }
+      body > *:not(#cert-overlay) { display: none !important; }
+      #cert-overlay { position: static !important; display: block !important; background: none !important; padding: 0 !important; }
+      #cert-overlay .no-print { display: none !important; }
+      #certificate { box-shadow: none !important; max-width: 100% !important; }
+    }
+  </style>
+</head>
+<body class="font-sans text-slate-700 antialiased">
+
+  <!-- ============ NAVIGATION ============ -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4">
+      <div class="flex items-center justify-between h-16">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center shadow-sm">
+            <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 2a2 2 0 0 0-2 2v5H4a2 2 0 0 0-2 2v2c0 1.1.9 2 2 2h5v5c0 1.1.9 2 2 2h2a2 2 0 0 0 2-2v-5h5a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-5V4a2 2 0 0 0-2-2h-2z"/></svg>
+          </div>
+          <div class="leading-tight">
+            <h1 class="text-base sm:text-lg font-semibold text-slate-800">Akute Porphyrie in der Notaufnahme</h1>
+            <p class="text-xs text-slate-500 hidden sm:block">Interaktives Lern- und Schulungstool</p>
+          </div>
+        </div>
+      </div>
+      <nav id="tabnav" class="flex gap-1 sm:gap-2 -mb-px overflow-x-auto">
+        <button data-tab="0" class="tab-btn whitespace-nowrap px-3 sm:px-4 py-3 text-sm font-medium border-b-2 transition-colors">1 · Verdacht & SOP</button>
+        <button data-tab="1" class="tab-btn whitespace-nowrap px-3 sm:px-4 py-3 text-sm font-medium border-b-2 transition-colors">2 · Gesichert & SOP</button>
+        <button data-tab="2" class="tab-btn whitespace-nowrap px-3 sm:px-4 py-3 text-sm font-medium border-b-2 transition-colors">3 · Verdacht: Fall</button>
+        <button data-tab="3" class="tab-btn whitespace-nowrap px-3 sm:px-4 py-3 text-sm font-medium border-b-2 transition-colors">4 · Gesichert: Fall</button>
+        <button data-tab="4" class="tab-btn whitespace-nowrap px-3 sm:px-4 py-3 text-sm font-semibold border-b-2 transition-colors">5 · Interaktiver Fall 🩺</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-8">
+
+    <!-- ABSCHNITT 1 -->
+    <section class="tab-panel" data-tab="0">
+      <div class="mb-6">
+        <span class="inline-block text-xs font-semibold tracking-wide uppercase text-blue-600 bg-blue-50 px-3 py-1 rounded-full">Abschnitt 1</span>
+        <h2 class="mt-3 text-2xl font-bold text-slate-800">Verdacht auf akute Porphyrie in der Notaufnahme & Nutzung der passenden SOP</h2>
+        <p class="mt-2 text-slate-500 max-w-2xl">Lernvideo zum strukturierten Vorgehen bei Verdachtsfällen und zur Anwendung der zugehörigen Standard Operating Procedure (SOP).</p>
+      </div>
+      <div class="video-ph relative aspect-video w-full rounded-2xl bg-slate-200 ring-1 ring-slate-300 overflow-hidden flex flex-col items-center justify-center text-center cursor-pointer group">
+        <div class="play-btn w-20 h-20 rounded-full bg-white/80 shadow-lg flex items-center justify-center"><svg class="w-9 h-9 text-blue-600 ml-1" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+        <p class="mt-4 px-6 text-slate-600 font-medium max-w-md">Video: Verdacht auf akute Porphyrie in der Notaufnahme &amp; Nutzung der passenden SOP</p>
+        <span class="absolute bottom-3 right-4 text-xs text-slate-400">Platzhalter · Video folgt</span>
+      </div>
+      <div class="quiz mt-8 rounded-2xl bg-white ring-1 ring-slate-200 shadow-sm p-6" data-correct="b"
+           data-feedback-correct="Richtig! Gerade bei jungen Patient:innen mit wiederkehrenden, anders nicht erklärbaren Bauchschmerzen – besonders in Kombination mit einer Hyponatriämie – sollte früh an eine akute Porphyrie gedacht und gezielt getestet werden (z. B. ALA und PBG im Urin)."
+           data-feedback-wrong="Nicht ganz. Die Kombination aus rezidivierenden, unklaren Bauchschmerzen und einer Hyponatriämie bei einem jungen Patienten ist ein klassischer Hinweis – hier sollte man bereits jetzt an eine akute Porphyrie denken und nicht erst als letzte Ausschlussdiagnose.">
+        <div class="flex items-center gap-2"><span class="text-xs font-semibold uppercase tracking-wide text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full">Quizfrage</span><span class="text-xs text-slate-400">Testen Sie Ihr Wissen</span></div>
+        <p class="mt-3 text-lg font-semibold text-slate-800">Ein 20-jähriger Patient stellt sich mit wiederkehrenden, unklaren Bauchschmerzen und einer Hyponatriämie vor. Wann würden Sie ihn auf eine akute Porphyrie testen?</p>
+        <div class="mt-4 grid gap-3">
+          <button class="quiz-opt opt-btn text-left px-4 py-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-medium" data-opt="a"><span class="font-bold mr-2 text-slate-400">A</span>Erst nach unauffälliger Bildgebung und Endoskopie, als reine Ausschlussdiagnose</button>
+          <button class="quiz-opt opt-btn text-left px-4 py-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-medium" data-opt="b"><span class="font-bold mr-2 text-slate-400">B</span>Bereits jetzt – rezidivierende unklare Bauchschmerzen + Hyponatriämie sind ein klassischer Hinweis</button>
+          <button class="quiz-opt opt-btn text-left px-4 py-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-medium" data-opt="c"><span class="font-bold mr-2 text-slate-400">C</span>Nur bei positiver Familienanamnese für Porphyrie</button>
+          <button class="quiz-opt opt-btn text-left px-4 py-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-medium" data-opt="d"><span class="font-bold mr-2 text-slate-400">D</span>Gar nicht – Porphyrie ist zu selten, um getestet zu werden</button>
+        </div>
+        <div class="quiz-feedback fb-wrap"><div class="mt-4 p-4 rounded-xl text-sm"></div></div>
+      </div>
+    </section>
+
+    <!-- ABSCHNITT 2 -->
+    <section class="tab-panel" data-tab="1">
+      <div class="mb-6">
+        <span class="inline-block text-xs font-semibold tracking-wide uppercase text-blue-600 bg-blue-50 px-3 py-1 rounded-full">Abschnitt 2</span>
+        <h2 class="mt-3 text-2xl font-bold text-slate-800">Gesicherte akute Porphyrie in der Notaufnahme & Nutzung der passenden SOP</h2>
+        <p class="mt-2 text-slate-500 max-w-2xl">Lernvideo zur Versorgung von Patient:innen mit bereits gesicherter Diagnose und zur passenden SOP.</p>
+      </div>
+      <div class="video-ph relative aspect-video w-full rounded-2xl bg-slate-200 ring-1 ring-slate-300 overflow-hidden flex flex-col items-center justify-center text-center cursor-pointer group">
+        <div class="play-btn w-20 h-20 rounded-full bg-white/80 shadow-lg flex items-center justify-center"><svg class="w-9 h-9 text-blue-600 ml-1" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+        <p class="mt-4 px-6 text-slate-600 font-medium max-w-md">Video: Gesicherte akute Porphyrie in der Notaufnahme &amp; Nutzung der passenden SOP</p>
+        <span class="absolute bottom-3 right-4 text-xs text-slate-400">Platzhalter · Video folgt</span>
+      </div>
+      <div class="quiz mt-8 rounded-2xl bg-white ring-1 ring-slate-200 shadow-sm p-6" data-correct="a"
+           data-feedback-correct="Richtig! Im akuten Schub stehen die Beseitigung von Auslösern, eine ausreichende (Glukose-)Kalorienzufuhr und – bei schwerem Verlauf – die Gabe von Hämin/Häm-Arginat im Vordergrund. Auslösende Medikamente (z. B. Barbiturate) und Fasten müssen vermieden werden."
+           data-feedback-wrong="Nicht ganz. Bei gesicherter akuter Porphyrie sind Glukosezufuhr und ggf. Hämin/Häm-Arginat zentral. Barbiturate und Fasten sind dagegen Auslöser und verschlechtern den Schub – eine ÖGD ist nicht zielführend.">
+        <div class="flex items-center gap-2"><span class="text-xs font-semibold uppercase tracking-wide text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full">Quizfrage</span><span class="text-xs text-amber-500">Entwurf – fachlich bitte bestätigen</span></div>
+        <p class="mt-3 text-lg font-semibold text-slate-800">Bei einem Patienten mit gesicherter akuter Porphyrie und akutem Schub – welche Maßnahme ist zentral?</p>
+        <div class="mt-4 grid gap-3">
+          <button class="quiz-opt opt-btn text-left px-4 py-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-medium" data-opt="a"><span class="font-bold mr-2 text-slate-400">A</span>Ausreichende Glukose-/Kalorienzufuhr und ggf. Hämin (Häm-Arginat)</button>
+          <button class="quiz-opt opt-btn text-left px-4 py-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-medium" data-opt="b"><span class="font-bold mr-2 text-slate-400">B</span>Sedierung mit Barbituraten</button>
+          <button class="quiz-opt opt-btn text-left px-4 py-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-medium" data-opt="c"><span class="font-bold mr-2 text-slate-400">C</span>Strikte Nüchternheit / Fasten</button>
+          <button class="quiz-opt opt-btn text-left px-4 py-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-medium" data-opt="d"><span class="font-bold mr-2 text-slate-400">D</span>Sofortige ÖGD zur Verlaufskontrolle</button>
+        </div>
+        <div class="quiz-feedback fb-wrap"><div class="mt-4 p-4 rounded-xl text-sm"></div></div>
+      </div>
+    </section>
+
+    <!-- ABSCHNITT 3 -->
+    <section class="tab-panel" data-tab="2">
+      <div class="mb-6">
+        <span class="inline-block text-xs font-semibold tracking-wide uppercase text-blue-600 bg-blue-50 px-3 py-1 rounded-full">Abschnitt 3</span>
+        <h2 class="mt-3 text-2xl font-bold text-slate-800">Patient mit Verdacht auf akute Porphyrie kommt in die Notaufnahme</h2>
+        <p class="mt-2 text-slate-500 max-w-2xl">Fallbasiertes Lernvideo: Ablauf von der Aufnahme bis zur Erstversorgung bei Verdachtsfall.</p>
+      </div>
+      <div class="video-ph relative aspect-video w-full rounded-2xl bg-slate-200 ring-1 ring-slate-300 overflow-hidden flex flex-col items-center justify-center text-center cursor-pointer group">
+        <div class="play-btn w-20 h-20 rounded-full bg-white/80 shadow-lg flex items-center justify-center"><svg class="w-9 h-9 text-blue-600 ml-1" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+        <p class="mt-4 px-6 text-slate-600 font-medium max-w-md">Video: Patient mit Verdacht auf akute Porphyrie kommt in die Notaufnahme</p>
+        <span class="absolute bottom-3 right-4 text-xs text-slate-400">Platzhalter · Video folgt</span>
+      </div>
+    </section>
+
+    <!-- ABSCHNITT 4 -->
+    <section class="tab-panel" data-tab="3">
+      <div class="mb-6">
+        <span class="inline-block text-xs font-semibold tracking-wide uppercase text-blue-600 bg-blue-50 px-3 py-1 rounded-full">Abschnitt 4</span>
+        <h2 class="mt-3 text-2xl font-bold text-slate-800">Patient mit gesicherter akuter Porphyrie kommt in die Notaufnahme</h2>
+        <p class="mt-2 text-slate-500 max-w-2xl">Fallbasiertes Lernvideo: Vorgehen bei Patient:innen mit bekannter, gesicherter Diagnose.</p>
+      </div>
+      <div class="video-ph relative aspect-video w-full rounded-2xl bg-slate-200 ring-1 ring-slate-300 overflow-hidden flex flex-col items-center justify-center text-center cursor-pointer group">
+        <div class="play-btn w-20 h-20 rounded-full bg-white/80 shadow-lg flex items-center justify-center"><svg class="w-9 h-9 text-blue-600 ml-1" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+        <p class="mt-4 px-6 text-slate-600 font-medium max-w-md">Video: Patient mit gesicherter akuter Porphyrie kommt in die Notaufnahme</p>
+        <span class="absolute bottom-3 right-4 text-xs text-slate-400">Platzhalter · Video folgt</span>
+      </div>
+    </section>
+
+    <!-- ABSCHNITT 5 – INTERAKTIVER FALL (Fallbericht + Simulation vereint) -->
+    <section class="tab-panel" data-tab="4">
+      <div class="mb-5">
+        <span class="inline-block text-xs font-semibold tracking-wide uppercase text-blue-600 bg-blue-50 px-3 py-1 rounded-full">Abschnitt 5 · Interaktiver Fall</span>
+        <h2 class="mt-3 text-2xl font-bold text-slate-800">Interaktiver Fallbericht – Beispielpatient</h2>
+        <p class="mt-2 text-slate-500 max-w-3xl">Führen Sie den Patienten Schritt für Schritt durch die Notaufnahme. Folgen Sie der Anleitung rechts und klicken Sie im Bild jeweils auf das passende Element – z. B. nach der Anamnese auf den <strong>Monitor</strong>, bei der Diagnostik auf <strong>Urinbeutel</strong> und <strong>ÖGD</strong>, bei der Therapie auf die <strong>Infusion</strong>. <span class="text-amber-500">(Inhalte teils Entwurf – fachlich bitte bestätigen.)</span></p>
+      </div>
+
+      <div id="case-stepper" class="flex items-center gap-2 mb-4 overflow-x-auto"></div>
+      <div id="case-seizure-banner" class="hidden mb-4 rounded-xl bg-rose-600 text-white px-4 py-3 text-sm font-semibold shadow">
+        ⚡ Krampfanfall! Der Patient krampft – sichern Sie die Diagnose schnellstmöglich über den Urin (ALA &amp; PBG)!
+      </div>
+
+      <div class="grid lg:grid-cols-3 gap-6">
+        <!-- BÜHNE -->
+        <div class="lg:col-span-2">
+          <div class="relative w-full rounded-2xl bg-gradient-to-b from-clinic-100 to-white ring-1 ring-slate-200 shadow-inner p-4 sm:p-8">
+            <div class="absolute top-4 left-4 text-xs font-semibold text-slate-400 tracking-wide uppercase">Notaufnahme · Bett 3</div>
+            <div id="stage" class="relative w-full mx-auto" style="max-width:640px; aspect-ratio: 4 / 3;">
+              <svg viewBox="0 0 640 480" class="w-full h-full" preserveAspectRatio="xMidYMid meet">
+                <rect x="0" y="402" width="640" height="78" fill="#e7edf4"/>
+                <line x1="0" y1="402" x2="640" y2="402" stroke="#cbd5e1" stroke-width="2"/>
+                <rect x="0" y="118" width="640" height="6" fill="#e1e9f2"/>
+                <g>
+                  <rect x="38" y="58" width="150" height="106" rx="10" fill="#0f172a"/>
+                  <rect x="48" y="68" width="130" height="76" rx="4" fill="#020617"/>
+                  <polyline class="ekg-line" points="54,118 78,118 88,94 98,144 110,118 132,118 142,106 152,118 178,118" fill="none" stroke="#22c55e" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+                  <text x="54" y="86" fill="#22c55e" font-size="11" font-family="monospace">EKG</text>
+                  <text x="118" y="86" fill="#38bdf8" font-size="10" font-family="monospace">SpO² 97</text>
+                  <text x="54" y="138" fill="#f59e0b" font-size="9" font-family="monospace">Monitor aktiv</text>
+                  <rect x="104" y="164" width="18" height="28" fill="#334155"/>
+                  <rect x="84" y="190" width="58" height="8" rx="3" fill="#475569"/>
+                </g>
+                <g>
+                  <line x1="566" y1="48" x2="566" y2="402" stroke="#94a3b8" stroke-width="5" stroke-linecap="round"/>
+                  <line x1="566" y1="50" x2="524" y2="50" stroke="#94a3b8" stroke-width="5" stroke-linecap="round"/>
+                  <ellipse cx="566" cy="404" rx="26" ry="6" fill="#cbd5e1"/>
+                  <path d="M508 58 q16 -10 32 0 l-3 64 q-13 7 -26 0 z" fill="#dbeafe" stroke="#60a5fa" stroke-width="2"/>
+                  <rect x="519" y="122" width="10" height="9" fill="#bfdbfe"/>
+                  <rect x="520" y="131" width="8" height="15" rx="3" fill="#eff6ff" stroke="#93c5fd"/>
+                  <circle class="drip" cx="524" cy="136" r="2.5" fill="#3b82f6"/>
+                  <path d="M524 146 q10 100 -135 168" fill="none" stroke="#bfdbfe" stroke-width="3"/>
+                </g>
+                <rect x="118" y="338" width="12" height="64" rx="3" fill="#b8c4d2"/>
+                <rect x="498" y="338" width="12" height="64" rx="3" fill="#b8c4d2"/>
+                <circle cx="124" cy="404" r="7" fill="#64748b"/><circle cx="504" cy="404" r="7" fill="#64748b"/>
+                <rect x="104" y="300" width="420" height="44" rx="10" fill="#e8eef5" stroke="#cbd5e1" stroke-width="2"/>
+                <rect x="108" y="262" width="412" height="46" rx="16" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/>
+                <rect x="92" y="196" width="20" height="122" rx="8" fill="#dbe3ec" stroke="#c2cdd9" stroke-width="2"/>
+                <rect x="520" y="230" width="20" height="88" rx="8" fill="#dbe3ec" stroke="#c2cdd9" stroke-width="2"/>
+                <g id="case-patient">
+                  <g transform="rotate(-8 175 250)"><rect x="120" y="224" width="112" height="50" rx="24" fill="#eef3f9" stroke="#dbe4ee" stroke-width="2"/></g>
+                  <rect x="196" y="242" width="26" height="28" rx="9" fill="#f3c79c"/>
+                  <circle cx="186" cy="224" r="31" fill="#f7d2ab" stroke="#e8b98c" stroke-width="1.5"/>
+                  <path d="M155 222 q2 -36 33 -36 q27 0 31 27 q-9 -17 -27 -17 q-27 0 -29 30 q-4 -2 -8 -4z" fill="#5c4633"/>
+                  <circle cx="196" cy="230" r="5" fill="#f0c098"/>
+                  <path d="M166 214 q9 -4 17 0" fill="none" stroke="#7c5a44" stroke-width="2" stroke-linecap="round"/>
+                  <path d="M191 216 q7 -3 13 0" fill="none" stroke="#7c5a44" stroke-width="2" stroke-linecap="round"/>
+                  <path d="M165 225 q9 5 17 0" fill="none" stroke="#7c5a44" stroke-width="2" stroke-linecap="round"/>
+                  <path d="M191 226 q7 4 13 0" fill="none" stroke="#7c5a44" stroke-width="2" stroke-linecap="round"/>
+                  <path d="M176 228 q-5 9 -1 14 q3 2 6 0" fill="none" stroke="#dba271" stroke-width="2" stroke-linecap="round"/>
+                  <path d="M170 249 q9 5 18 1" fill="none" stroke="#c2786a" stroke-width="2.5" stroke-linecap="round"/>
+                  <g class="breath">
+                    <path d="M203 262 q36 -16 80 0 l4 42 q-44 -12 -88 0 z" fill="#e7f0fb" stroke="#c6d6ea" stroke-width="1.5"/>
+                    <path d="M230 264 l13 24 l13 -24" fill="none" stroke="#b9cce2" stroke-width="2"/>
+                    <path d="M272 288 q60 -18 120 -8 q42 6 70 36 q9 28 -2 34 l-196 0 q-12 -46 8 -62 z" fill="#bcd6f0" stroke="#9bbde2" stroke-width="2"/>
+                    <path d="M272 294 q60 -14 120 -4" fill="none" stroke="#d7e6f7" stroke-width="6" stroke-linecap="round"/>
+                  </g>
+                  <path d="M212 280 q12 -4 26 2" fill="none" stroke="#e7f0fb" stroke-width="22" stroke-linecap="round"/>
+                  <path d="M238 286 q72 0 124 28" fill="none" stroke="#f7d2ab" stroke-width="17" stroke-linecap="round"/>
+                  <circle cx="368" cy="318" r="14" fill="#f7d2ab" stroke="#e8b98c" stroke-width="1.5"/>
+                  <rect x="360" y="308" width="18" height="12" rx="2" fill="#fef3c7" stroke="#fcd34d" transform="rotate(22 369 314)"/>
+                </g>
+                <path d="M132 344 q-44 28 -52 60" fill="none" stroke="#fde68a" stroke-width="3"/>
+                <rect x="58" y="404" width="46" height="62" rx="6" fill="#fef9c3" stroke="#d4b106" stroke-width="2"/>
+                <rect x="58" y="404" width="46" height="18" rx="6" fill="#fde047"/>
+                <text x="81" y="442" text-anchor="middle" fill="#a16207" font-size="9" font-family="monospace">Urin</text>
+              </svg>
+
+              <!-- Hotspots (werden je Phase freigeschaltet) -->
+              <div class="hotspot is-hotspot locked" data-key="infusion" style="left:57.5%; top:66%; width:34px; height:34px; margin:-17px 0 0 -17px;">
+                <span class="pulse-ring red"></span>
+                <div class="hotspot-dot w-[34px] h-[34px] rounded-full bg-rose-600 ring-4 ring-white shadow-lg flex items-center justify-center text-white"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></div>
+                <span class="done-badge">✓</span>
+              </div>
+              <div class="hotspot is-hotspot locked" data-key="katheter" style="left:12.7%; top:89%; width:34px; height:34px; margin:-17px 0 0 -17px;">
+                <span class="pulse-ring amber"></span>
+                <div class="hotspot-dot w-[34px] h-[34px] rounded-full bg-amber-500 ring-4 ring-white shadow-lg flex items-center justify-center text-white"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6M10 3v4l-4 9a3 3 0 0 0 3 4h6a3 3 0 0 0 3-4l-4-9V3"/></svg></div>
+                <span class="done-badge">✓</span>
+              </div>
+              <div class="hotspot is-hotspot locked" data-key="urin" style="left:12.7%; top:96%; width:30px; height:30px; margin:-15px 0 0 -15px;">
+                <span class="pulse-ring red"></span>
+                <div class="hotspot-dot w-[30px] h-[30px] rounded-full bg-amber-800 ring-4 ring-white shadow-lg flex items-center justify-center text-white text-[11px] font-bold">U</div>
+                <span class="done-badge">✓</span>
+              </div>
+              <div class="hotspot is-hotspot locked" data-key="neuro" style="left:29%; top:47%; width:32px; height:32px; margin:-16px 0 0 -16px;">
+                <span class="pulse-ring violet"></span>
+                <div class="hotspot-dot w-[32px] h-[32px] rounded-full bg-violet-600 ring-4 ring-white shadow-lg flex items-center justify-center text-white"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 13a4.5 4.5 0 0 1 0-9 4 4 0 0 1 4 4M12 8a3 3 0 0 1 3 3 3 3 0 0 0 3 3 3 3 0 0 1 0 6 3 3 0 0 1-3-3"/></svg></div>
+                <span class="done-badge">✓</span>
+              </div>
+              <div class="hotspot is-hotspot locked" data-key="vital" style="left:17.5%; top:23%; width:32px; height:32px; margin:-16px 0 0 -16px;">
+                <span class="pulse-ring green"></span>
+                <div class="hotspot-dot w-[32px] h-[32px] rounded-full bg-emerald-600 ring-4 ring-white shadow-lg flex items-center justify-center text-white"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l2 6 4-14 2 8h6"/></svg></div>
+                <span class="done-badge">✓</span>
+              </div>
+            </div>
+
+            <div class="mt-6 flex flex-wrap items-center gap-3 justify-center">
+              <button class="is-hotspot locked inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white ring-2 ring-rose-200 text-rose-700 font-semibold shadow-sm hover:ring-rose-400 hover:bg-rose-50 transition" data-key="oegd">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+                ÖGD durchführen <span class="text-xs font-normal text-rose-400">(Ösophago-Gastro-Duodenoskopie)</span>
+              </button>
+              <button class="is-hotspot locked inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white ring-2 ring-blue-200 text-blue-700 font-semibold shadow-sm hover:ring-blue-400 hover:bg-blue-50 transition" data-key="antiemese">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6M10 3v4l-4 9a3 3 0 0 0 3 4h6a3 3 0 0 0 3-4l-4-9V3"/></svg>
+                Antiemetikum geben <span class="text-xs font-normal text-blue-400">(gegen Erbrechen)</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- SEITENLEISTE: Vitalwerte + Anleitung/Entscheidungen -->
+        <aside class="lg:col-span-1 space-y-4">
+          <div class="vitals rounded-2xl bg-slate-900 text-white p-4 shadow-sm">
+            <div class="flex justify-between items-center text-xs uppercase tracking-wide text-slate-400"><span>Vitalwerte</span><span class="stability-state px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">stabil</span></div>
+            <div class="mt-3 grid grid-cols-3 gap-2 text-center font-mono">
+              <div><div class="hf text-emerald-400 text-xl font-bold">82</div><div class="text-[10px] text-slate-400">HF /min</div></div>
+              <div><div class="rr text-sky-400 text-xl font-bold">122/78</div><div class="text-[10px] text-slate-400">RR mmHg</div></div>
+              <div><div class="na text-amber-400 text-xl font-bold">138</div><div class="text-[10px] text-slate-400">Na⁺ mmol/l</div></div>
+            </div>
+            <div class="mt-4">
+              <div class="flex justify-between text-[11px] text-slate-300"><span>Stabilität</span><span class="stability-label font-semibold">100 %</span></div>
+              <div class="mt-1 h-2.5 rounded-full bg-slate-700 overflow-hidden"><div class="stability-bar h-full bg-emerald-500 transition-all duration-700" style="width:100%"></div></div>
+            </div>
+          </div>
+          <div id="case-box" class="rounded-2xl bg-white ring-1 ring-slate-200 shadow-sm p-5 min-h-[320px]"></div>
+        </aside>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ENTSCHEIDUNGS-MODAL -->
+  <div id="overlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 px-4">
+    <div id="panel" class="panel-card w-full max-w-lg rounded-2xl bg-white shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div id="panel-head" class="flex items-center gap-4 px-6 pt-6 pb-4">
+        <div id="panel-icon" class="shrink-0 w-14 h-14 rounded-full flex items-center justify-center"></div>
+        <div><p id="panel-tag" class="text-xs font-semibold uppercase tracking-wide"></p><h3 id="panel-title" class="text-lg font-bold text-slate-800"></h3></div>
+      </div>
+      <div class="px-6 pb-2 overflow-y-auto">
+        <p id="panel-question" class="font-semibold text-slate-800"></p>
+        <div id="panel-options" class="mt-4 grid gap-3"></div>
+        <div id="panel-feedback" class="fb-wrap"><div class="mt-4 p-4 rounded-xl text-sm"></div></div>
+      </div>
+      <div class="px-6 py-4 bg-slate-50 flex justify-end mt-auto"><button id="panel-close" class="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition">Schließen</button></div>
+    </div>
+  </div>
+
+  <!-- ZERTIFIKAT -->
+  <div id="cert-overlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 px-4 py-8 overflow-y-auto">
+    <div class="panel-card w-full max-w-xl">
+      <div id="certificate" class="rounded-2xl bg-white shadow-2xl overflow-hidden border-8 border-double border-blue-100">
+        <div class="bg-blue-600 text-white px-8 py-6 text-center"><p class="text-xs uppercase tracking-widest text-blue-100">Lerntool · Akute Porphyrie</p><h3 class="text-2xl font-bold mt-1">Teilnahme-Zertifikat</h3></div>
+        <div class="px-8 py-6 text-center">
+          <p class="text-slate-500 text-sm">Hiermit wird bestätigt, dass</p>
+          <p id="cert-name" class="text-xl font-bold text-slate-800 mt-1">—</p>
+          <p class="text-slate-500 text-sm mt-1">den interaktiven Fallbericht erfolgreich bearbeitet hat.</p>
+          <div class="grid grid-cols-3 gap-3 mt-6 text-center">
+            <div class="rounded-xl bg-slate-50 p-3"><div id="cert-stability" class="text-2xl font-bold text-emerald-600">—</div><div class="text-[11px] text-slate-500">Patienten-Stabilität</div></div>
+            <div class="rounded-xl bg-slate-50 p-3"><div id="cert-correct" class="text-2xl font-bold text-blue-600">—</div><div class="text-[11px] text-slate-500">richtige Entscheidungen</div></div>
+            <div class="rounded-xl bg-slate-50 p-3"><div id="cert-badgecount" class="text-2xl font-bold text-violet-600">—</div><div class="text-[11px] text-slate-500">Abzeichen</div></div>
+          </div>
+          <div id="cert-badges" class="flex flex-wrap gap-2 justify-center mt-5"></div>
+          <p id="cert-date" class="text-xs text-slate-400 mt-6">Datum: —</p>
+        </div>
+      </div>
+      <div class="no-print mt-4 flex flex-wrap justify-center gap-3">
+        <input id="cert-input" type="text" placeholder="Ihr Name" class="px-4 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-400" />
+        <button id="cert-print" class="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition">Drucken / als PDF speichern</button>
+        <button id="cert-close" class="px-4 py-2 rounded-lg bg-white ring-1 ring-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50 transition">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toasts"></div>
+  <div id="seizure-flash"></div>
+
+  <footer class="max-w-6xl mx-auto px-4 py-8 text-center text-xs text-slate-400">
+    Prototyp · Lerntool „Akute Porphyrie in der Notaufnahme“ · Kein Ersatz für medizinische Fachinformationen oder ärztliches Urteil.
+  </footer>
+
+  <script>
+    /* ===== TABS ===== */
+    const tabButtons = document.querySelectorAll('.tab-btn');
+    const panels = document.querySelectorAll('.tab-panel');
+    function setActiveTab(index) {
+      tabButtons.forEach(btn => {
+        const a = Number(btn.dataset.tab) === index;
+        btn.classList.toggle('text-blue-600', a); btn.classList.toggle('border-blue-600', a);
+        btn.classList.toggle('text-slate-500', !a); btn.classList.toggle('border-transparent', !a); btn.classList.toggle('hover:text-slate-700', !a);
+      });
+      panels.forEach(p => {
+        const t = Number(p.dataset.tab) === index;
+        if (t) { p.classList.add('active'); requestAnimationFrame(() => requestAnimationFrame(() => p.classList.add('show'))); }
+        else { p.classList.remove('show'); p.classList.remove('active'); }
+      });
+      if (index === 4) startCase();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    tabButtons.forEach(btn => btn.addEventListener('click', () => setActiveTab(Number(btn.dataset.tab))));
+
+    /* ===== SPIELZUSTAND + VITALWERTE ===== */
+    const GameState = { stability: 100, correct: 0, wrong: 0, badges: new Set() };
+    function resetGame() { GameState.stability = 100; GameState.correct = 0; GameState.wrong = 0; GameState.badges = new Set(); updateVitals(); }
+    function record(ok) { if (ok) GameState.correct++; else GameState.wrong++; }
+    function setStability(d) { GameState.stability = Math.max(5, Math.min(100, GameState.stability + d)); updateVitals(); }
+    function updateVitals() {
+      const s = GameState.stability;
+      const hf = Math.round(80 + (100 - s) * 0.75), rrS = Math.round(120 + (100 - s) * 0.6), rrD = Math.round(76 + (100 - s) * 0.25), na = Math.round(139 - (100 - s) * 0.16);
+      let state = 'stabil', sc = 'bg-emerald-500/20 text-emerald-300', bc = 'bg-emerald-500';
+      if (s < 40) { state = 'kritisch'; sc = 'bg-rose-500/20 text-rose-300'; bc = 'bg-rose-500'; }
+      else if (s < 70) { state = 'instabil'; sc = 'bg-amber-500/20 text-amber-300'; bc = 'bg-amber-500'; }
+      document.querySelectorAll('.hf').forEach(e => e.textContent = hf);
+      document.querySelectorAll('.rr').forEach(e => e.textContent = rrS + '/' + rrD);
+      document.querySelectorAll('.na').forEach(e => e.textContent = na);
+      document.querySelectorAll('.stability-label').forEach(e => e.textContent = s + ' %');
+      document.querySelectorAll('.stability-bar').forEach(e => { e.style.width = s + '%'; e.className = 'stability-bar h-full transition-all duration-700 ' + bc; });
+      document.querySelectorAll('.stability-state').forEach(e => { e.textContent = state; e.className = 'stability-state px-2 py-0.5 rounded-full ' + sc; });
+      document.querySelectorAll('.ekg-line').forEach(e => e.classList.toggle('crit', s < 40));
+    }
+
+    /* ===== BADGES + KONFETTI ===== */
+    const BADGE_LABELS = { frueh: 'Früherkennung', trigger: 'Auslöser erkannt', vitalcheck: 'Monitoring', analgesie: 'Sichere Analgesie', antiemese: 'Symptomkontrolle', diagnostik: 'Diagnostik-Profi', schub: 'Schub-Management' };
+    function awardBadge(id, label) {
+      if (!id || GameState.badges.has(id)) return;
+      GameState.badges.add(id);
+      const t = document.createElement('div');
+      t.className = 'toast flex items-center gap-3 bg-white ring-1 ring-slate-200 shadow-lg rounded-xl px-4 py-3';
+      t.innerHTML = '<span class="w-9 h-9 rounded-full bg-violet-100 text-violet-600 flex items-center justify-center text-lg">🏅</span><div><p class="text-xs text-slate-400 leading-none">Abzeichen erhalten</p><p class="font-semibold text-slate-800 text-sm">' + label + '</p></div>';
+      document.getElementById('toasts').appendChild(t);
+      requestAnimationFrame(() => t.classList.add('show'));
+      setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 500); }, 3500);
+    }
+    function launchConfetti() {
+      const colors = ['#2563eb', '#16a34a', '#f59e0b', '#dc2626', '#7c3aed', '#06b6d4'];
+      for (let i = 0; i < 90; i++) {
+        const p = document.createElement('div');
+        p.className = 'confetti-piece';
+        p.style.left = Math.random() * 100 + 'vw';
+        p.style.background = colors[Math.floor(Math.random() * colors.length)];
+        p.style.transform = 'rotate(' + Math.random() * 360 + 'deg)';
+        p.style.animation = 'fall ' + (2 + Math.random() * 1.8) + 's linear forwards';
+        p.style.animationDelay = Math.random() * 0.6 + 's';
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 4600);
+      }
+    }
+
+    /* ===== HOTSPOT-ENTSCHEIDUNGEN ===== */
+    const HOTSPOT_DATA = {
+      vital: { tag: 'Monitoring', title: 'Vitalparameter & Labor', accent: 'emerald', icon: 'info',
+        question: 'Sie prüfen den Monitor. Welche Vitalzeichen/Laborwerte erwarten Sie im akuten Schub?',
+        options: [
+          { label: 'Tachykardie & Hypertonie, oft Hyponatriämie', correct: true, delta: 5, fb: 'Richtig – vegetative Dysregulation (Tachykardie, Hypertonie) und eine Hyponatriämie sind typisch.', badge: 'vitalcheck' },
+          { label: 'Bradykardie & Hypotonie', correct: false, delta: -3, fb: 'Eher umgekehrt – Tachykardie und Hypertonie sind typisch.' },
+          { label: 'Komplett unauffällige Werte', correct: false, delta: -3, fb: 'Im Schub sind die Werte meist auffällig.' }
+        ] },
+      katheter: { tag: 'Diagnostik', title: 'Urindiagnostik: ALA & PBG', accent: 'green', icon: 'check', establishes: true,
+        question: 'Wie sichern Sie die Diagnose – möglichst schnell?',
+        options: [
+          { label: 'ALA & PBG im Urin bestimmen', correct: true, delta: 18, fb: 'Richtig! Bei >10-fach erhöhten ALA/PBG-Werten im Urin ist die Diagnose gesichert – schnellstmöglich anfordern.', badge: 'diagnostik' },
+          { label: 'Nur Routine-Blutbild', correct: false, delta: -8, fb: 'Reicht nicht – entscheidend sind ALA/PBG im Urin.' },
+          { label: 'Zuerst ein Abdomen-CT', correct: false, delta: -8, fb: 'Bildgebung sichert die Diagnose nicht; der Urintest ist entscheidend.' }
+        ] },
+      oegd: { tag: 'Nicht zielführend', title: 'ÖGD zur Diagnosestellung', accent: 'rose', icon: 'cross',
+        question: 'Sie erwägen eine ÖGD. Eignet sie sich zur Diagnose der akuten Porphyrie?',
+        options: [
+          { label: 'Nein – die Diagnose ist so nicht zu stellen', correct: true, delta: 2, fb: 'Richtig – mit einer ÖGD kann die Diagnose einer akuten Porphyrie nicht gestellt werden.' },
+          { label: 'Ja, sie ist der Goldstandard', correct: false, delta: -10, fb: 'Falsch – die ÖGD ist nicht zielführend und kostet wertvolle Zeit; entscheidend sind ALA/PBG im Urin.' }
+        ] },
+      urin: { tag: 'Klinisches Zeichen', title: 'Nachgedunkelter Urin', accent: 'amber', icon: 'info',
+        question: 'Der Urin ist nachgedunkelt (rötlich-braun). Wie werten Sie das?',
+        options: [
+          { label: 'Klassisches Zeichen – passt zur Porphyrie', correct: true, delta: 3, fb: 'Richtig – nachgedunkelter Urin (durch Porphyrine/Vorstufen) ist ein klassisches Zeichen, oft erst nach Licht-/Luftexposition sichtbar.' },
+          { label: 'Harmlos – kann ignoriert werden', correct: false, delta: -4, fb: 'Falsch – die Verfärbung ist ein wichtiger Hinweis.' }
+        ] },
+      neuro: { tag: 'Symptomatik', title: 'Neuroviszerale Symptome', accent: 'violet', icon: 'info',
+        question: 'Sie untersuchen den Patienten. Welche Symptomkonstellation passt zur akuten Porphyrie-Attacke?',
+        options: [
+          { label: 'Bauchschmerzen, Tachykardie, Hyponatriämie, Paresen', correct: true, delta: 3, fb: 'Richtig – die neuroviszerale Symptomatik umfasst kolikartige Bauchschmerzen, vegetative Zeichen, Hyponatriämie und neurologische/psychiatrische Symptome.' },
+          { label: 'Isolierter lokaler Bauchbefund', correct: false, delta: -3, fb: 'Eher untypisch – die Porphyrie zeigt sich neuroviszeral.' }
+        ] },
+      infusion: { tag: 'Schmerztherapie · Achtung', title: 'Schmerztherapie', accent: 'rose', icon: 'cross',
+        question: 'Der Patient hat starke Schmerzen. Welche Analgesie geben Sie über die Infusion?',
+        options: [
+          { label: 'Opioide (z. B. Morphin)', correct: true, delta: 10, fb: 'Richtig – Opioide gelten bei akuter Porphyrie als sichere Analgesie.', badge: 'analgesie' },
+          { label: 'Novaminsulfon (Metamizol)', correct: false, delta: -15, fb: 'Falsch – Novaminsulfon (Metamizol) sollte bei akuter Porphyrie NICHT zur Schmerztherapie gegeben werden.' },
+          { label: 'NSAR (z. B. Ibuprofen)', correct: false, delta: -6, fb: 'Ungünstig – NSAR sind hier nicht die Therapie der Wahl.' }
+        ] },
+      antiemese: { tag: 'Symptomkontrolle · Entwurf', title: 'Antiemese (gegen Erbrechen)', accent: 'blue', icon: 'info',
+        question: 'Der Patient erbricht. Welches Antiemetikum geben Sie? (Entwurf – fachlich bitte bestätigen)',
+        options: [
+          { label: 'Ondansetron (5-HT₃-Antagonist)', correct: true, delta: 8, fb: 'Richtig – Ondansetron gilt bei akuter Porphyrie als sicheres Antiemetikum. (Entwurf – bitte bestätigen.)', badge: 'antiemese' },
+          { label: 'Metoclopramid (MCP)', correct: false, delta: -10, fb: 'Metoclopramid wird bei akuter Porphyrie als kritisch eingestuft und sollte eher vermieden werden. (Entwurf.)' },
+          { label: 'Dimenhydrinat', correct: false, delta: -5, fb: 'Nicht die bevorzugte Wahl bei akuter Porphyrie. (Entwurf.)' }
+        ] }
+    };
+    const ACCENTS = {
+      blue: { bg: 'bg-blue-100', fg: 'text-blue-600', tag: 'text-blue-600' }, green: { bg: 'bg-green-100', fg: 'text-green-600', tag: 'text-green-600' },
+      emerald: { bg: 'bg-emerald-100', fg: 'text-emerald-600', tag: 'text-emerald-600' }, amber: { bg: 'bg-amber-100', fg: 'text-amber-600', tag: 'text-amber-600' },
+      violet: { bg: 'bg-violet-100', fg: 'text-violet-600', tag: 'text-violet-600' }, rose: { bg: 'bg-rose-100', fg: 'text-rose-600', tag: 'text-rose-600' }
+    };
+    function iconSVG(type, fg) {
+      if (type === 'check') return `<svg class="icon-pop w-9 h-9 ${fg}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path class="draw-path" d="M5 13l4 4L19 7"/></svg>`;
+      if (type === 'cross') return `<svg class="icon-pop w-9 h-9 ${fg}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path class="draw-path" d="M6 6l12 12"/><path class="draw-path delay" d="M18 6L6 18"/></svg>`;
+      return `<svg class="icon-pop w-9 h-9 ${fg}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.5" r="0.6" fill="currentColor"/></svg>`;
+    }
+
+    const overlay = document.getElementById('overlay');
+    const panel = document.getElementById('panel');
+    const closeBtn = document.getElementById('panel-close');
+    let pendingAdvance = false;
+
+    function openDecision(key, sourceEl) {
+      if (sourceEl && sourceEl.classList.contains('locked')) return;
+      const data = HOTSPOT_DATA[key]; if (!data) return;
+      const accent = ACCENTS[data.accent];
+      document.getElementById('panel-tag').textContent = data.tag;
+      document.getElementById('panel-tag').className = 'text-xs font-semibold uppercase tracking-wide ' + accent.tag;
+      document.getElementById('panel-title').textContent = data.title;
+      document.getElementById('panel-question').textContent = data.question;
+      const pIcon = document.getElementById('panel-icon');
+      pIcon.className = 'shrink-0 w-14 h-14 rounded-full flex items-center justify-center ' + accent.bg;
+      pIcon.innerHTML = iconSVG(data.icon, accent.fg);
+      closeBtn.textContent = 'Schließen';
+
+      const optWrap = document.getElementById('panel-options'); optWrap.innerHTML = '';
+      const fbWrap = document.getElementById('panel-feedback'); fbWrap.classList.remove('show');
+      const fbInner = fbWrap.querySelector('div'); fbInner.textContent = '';
+
+      data.options.forEach((opt, i) => {
+        const b = document.createElement('button');
+        b.className = 'opt-btn text-left px-4 py-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-medium';
+        b.innerHTML = '<span class="font-bold mr-2 text-slate-400">' + String.fromCharCode(65 + i) + '</span>' + opt.label;
+        b.addEventListener('click', () => {
+          if (b.disabled) return;
+          optWrap.querySelectorAll('button').forEach(x => { x.disabled = true; x.classList.remove('correct', 'wrong'); });
+          record(opt.correct); setStability(opt.delta); if (opt.badge) awardBadge(opt.badge, BADGE_LABELS[opt.badge]);
+          if (opt.correct) {
+            b.classList.add('correct');
+            fbInner.className = 'mt-4 p-4 rounded-xl text-sm bg-green-50 text-green-800 ring-1 ring-green-200';
+            fbInner.innerHTML = '<strong>✓ Richtig.</strong> ' + opt.fb;
+            if (data.establishes) { caseState.diagnosed = true; stopSeizure(); }
+            const ph = PHASES[caseState.phase];
+            if (ph && ph.advanceOn === key) { pendingAdvance = true; closeBtn.textContent = 'Weiter ▶'; }
+          } else {
+            b.classList.add('wrong');
+            const corr = data.options.findIndex(o => o.correct);
+            if (corr >= 0) optWrap.querySelectorAll('button')[corr].classList.add('correct');
+            fbInner.className = 'mt-4 p-4 rounded-xl text-sm bg-rose-50 text-rose-800 ring-1 ring-rose-200';
+            fbInner.innerHTML = '<strong>✗ Leider falsch.</strong> ' + opt.fb;
+            maybeSeizure();
+          }
+          fbWrap.classList.add('show');
+        });
+        optWrap.appendChild(b);
+      });
+
+      document.querySelectorAll('.is-hotspot').forEach(h => h.classList.remove('is-active'));
+      if (sourceEl) { sourceEl.classList.add('is-active'); sourceEl.classList.add('done'); }
+      overlay.classList.remove('hidden'); overlay.classList.add('flex');
+      requestAnimationFrame(() => {
+        panel.classList.add('show');
+        const pop = panel.querySelector('.icon-pop'); if (pop) pop.classList.add('show');
+        panel.querySelectorAll('.draw-path').forEach(p => p.classList.add('run'));
+      });
+    }
+    function closePanel() {
+      panel.classList.remove('show');
+      document.querySelectorAll('.is-hotspot').forEach(h => h.classList.remove('is-active'));
+      setTimeout(() => { overlay.classList.add('hidden'); overlay.classList.remove('flex'); }, 300);
+      if (pendingAdvance) { pendingAdvance = false; nextPhase(); }
+    }
+    document.querySelectorAll('.is-hotspot').forEach(el => el.addEventListener('click', () => openDecision(el.dataset.key, el)));
+    closeBtn.addEventListener('click', closePanel);
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) closePanel(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closePanel(); closeCert(); } });
+
+    /* ===== QUIZ (Abschnitte 1 & 2) ===== */
+    document.querySelectorAll('.quiz').forEach(quiz => {
+      const correct = quiz.dataset.correct, options = quiz.querySelectorAll('.quiz-opt');
+      const fbWrap = quiz.querySelector('.quiz-feedback'), fbInner = fbWrap.querySelector('div');
+      options.forEach(opt => opt.addEventListener('click', () => {
+        const ok = opt.dataset.opt === correct;
+        options.forEach(o => o.classList.remove('correct', 'wrong'));
+        if (ok) { opt.classList.add('correct'); options.forEach(o => o.disabled = true); fbInner.className = 'mt-4 p-4 rounded-xl text-sm bg-green-50 text-green-800 ring-1 ring-green-200'; fbInner.innerHTML = '<strong>✓ Korrekt.</strong> ' + quiz.dataset.feedbackCorrect; }
+        else { opt.classList.add('wrong'); quiz.querySelector('.quiz-opt[data-opt="' + correct + '"]').classList.add('correct'); fbInner.className = 'mt-4 p-4 rounded-xl text-sm bg-rose-50 text-rose-800 ring-1 ring-rose-200'; fbInner.innerHTML = '<strong>✗ Leider falsch.</strong> ' + quiz.dataset.feedbackWrong; }
+        fbWrap.classList.add('show');
+      }));
+    });
+
+    /* ===== GEFÜHRTER FALL (Phasen) ===== */
+    const PHASE_STEPS = ['Anamnese', 'Vitalwerte', 'Diagnostik', 'Schmerztherapie', 'Antiemese', 'Akuttherapie', 'Abschluss'];
+    const caseState = { phase: 0, diagnosed: false, seizing: false };
+
+    const PHASES = [
+      { step: 'Anamnese', arm: ['neuro'], advanceOn: 'panel',
+        narrative: 'Herr M. (24 J.) kommt mit seit Stunden zunehmenden, kolikartigen Bauchschmerzen. Er berichtet von ähnlichen Episoden früher. Er hat zuletzt <strong>Intervallfasten</strong> gemacht und am Wochenende <strong>viel Alkohol</strong> getrunken.',
+        hint: 'Tipp: Klicken Sie auf den Kopf des Patienten, um die Symptome zu beurteilen.',
+        decision: { question: 'Wie bewerten Sie Anamnese und mögliche Auslöser?',
+          options: [
+            { label: 'Rezidiv. Bauchschmerzen + Fasten + Alkohol → an akute Porphyrie denken', correct: true, delta: 5, fb: 'Richtig – wiederkehrende Bauchschmerzen sowie Fasten/Kalorienmangel und Alkohol sind klassische Auslöser bzw. Hinweise.', badge: 'frueh' },
+            { label: 'Unspezifisch – erst breite Bildgebung/ÖGD', correct: false, delta: -8, fb: 'Zu unspezifisch – die Konstellation lenkt klar auf eine akute Porphyrie.' },
+            { label: 'Fasten und Alkohol sind irrelevant', correct: false, delta: -8, fb: 'Falsch – beides sind bekannte Auslöser einer Attacke.' }
+          ] } },
+      { step: 'Vitalwerte', arm: ['vital'], advanceOn: 'vital',
+        narrative: 'Der Verdacht auf eine akute Porphyrie steht im Raum. Verschaffen Sie sich einen Überblick über die Vitalwerte.',
+        hint: '👉 Klicken Sie im Bild auf den <strong>Monitor</strong> (oben links).' },
+      { step: 'Diagnostik', arm: ['katheter', 'oegd', 'urin'], advanceOn: 'katheter',
+        narrative: 'Jetzt zählt jede Minute: Sichern Sie die Diagnose – sonst droht ein Krampfanfall.',
+        hint: '👉 Klicken Sie auf den <strong>Urinbeutel</strong> (ALA/PBG). Sie können auch den <strong>ÖGD-Button</strong> und den <strong>nachgedunkelten Urin</strong> prüfen.' },
+      { step: 'Schmerztherapie', arm: ['infusion'], advanceOn: 'infusion',
+        narrative: 'Die Diagnose ist gesichert. Herr M. hat weiterhin starke Schmerzen.',
+        hint: '👉 Klicken Sie auf die <strong>Infusion</strong> am Handrücken.' },
+      { step: 'Antiemese', arm: ['antiemese'], advanceOn: 'antiemese',
+        narrative: 'Herr M. ist übel und erbricht mehrfach.',
+        hint: '👉 Klicken Sie auf <strong>„Antiemetikum geben“</strong> unter dem Bett.' },
+      { step: 'Akuttherapie', arm: [], advanceOn: 'panel',
+        narrative: 'Nun zur Behandlung des akuten Schubs.',
+        decision: { question: 'Wie behandeln Sie den akuten Schub?',
+          options: [
+            { label: 'Glukose-/Kohlenhydratzufuhr + ggf. Hämin (Häm-Arginat)', correct: true, delta: 15, fb: 'Richtig – Glukosezufuhr und ggf. Hämin/Häm-Arginat sind zentral im akuten Schub.', badge: 'schub' },
+            { label: 'Barbiturat zur Sedierung', correct: false, delta: -16, fb: 'Barbiturate sind Auslöser und verschlimmern den Schub.' },
+            { label: 'Strikte Nüchternheit / Fasten', correct: false, delta: -12, fb: 'Fasten verschlechtert die Porphyrie – ausreichende Kalorienzufuhr ist wichtig.' }
+          ] } },
+      { step: 'Abschluss', type: 'outcome' }
+    ];
+
+    function setArmed(keys) {
+      document.querySelectorAll('.is-hotspot').forEach(el => el.classList.add('locked'));
+      (keys || []).forEach(k => { const el = document.querySelector('.is-hotspot[data-key="' + k + '"]'); if (el) el.classList.remove('locked'); });
+    }
+
+    function renderStepper() {
+      const wrap = document.getElementById('case-stepper'); wrap.innerHTML = '';
+      const current = caseState.phase;
+      PHASE_STEPS.forEach((name, i) => {
+        const done = i < current, active = i === current;
+        const el = document.createElement('div'); el.className = 'flex items-center gap-2 shrink-0';
+        const dotCls = active ? 'bg-blue-600 text-white' : done ? 'bg-emerald-500 text-white' : 'bg-slate-200 text-slate-500';
+        el.innerHTML = '<span class="step-dot w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ' + dotCls + '">' + (done ? '✓' : (i + 1)) + '</span><span class="text-xs font-medium ' + (active ? 'text-blue-600' : 'text-slate-400') + '">' + name + '</span>' + (i < PHASE_STEPS.length - 1 ? '<span class="w-5 h-px bg-slate-200"></span>' : '');
+        wrap.appendChild(el);
+      });
+    }
+
+    function startCase() {
+      caseState.phase = 0; caseState.diagnosed = false; caseState.seizing = false;
+      resetGame(); stopSeizure(); renderPhase();
+    }
+
+    function renderPhase() {
+      const ph = PHASES[caseState.phase];
+      renderStepper();
+      setArmed(ph.arm);
+      const box = document.getElementById('case-box');
+      box.style.opacity = '0';
+      setTimeout(() => {
+        if (ph.type === 'outcome') { renderOutcome(box); }
+        else {
+          let html = '<div class="flex items-center gap-2"><span class="text-xs font-semibold uppercase tracking-wide text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full">' + ph.step + '</span></div>' +
+                     '<p class="mt-3 text-sm text-slate-600">' + ph.narrative + '</p>';
+          if (ph.decision) {
+            html += '<p class="mt-3 font-semibold text-slate-800">' + ph.decision.question + '</p><div class="case-opts mt-4 grid gap-3"></div><div class="case-fb fb-wrap"><div class="mt-3 p-3 rounded-xl text-sm"></div></div>';
+          }
+          if (ph.hint) html += '<div class="mt-4 p-3 rounded-xl bg-blue-50 text-blue-700 text-sm">' + ph.hint + '</div>';
+          box.innerHTML = html;
+          if (ph.decision) {
+            const optsWrap = box.querySelector('.case-opts'), fbWrap = box.querySelector('.case-fb'), fbInner = fbWrap.querySelector('div');
+            ph.decision.options.forEach((opt, i) => {
+              const b = document.createElement('button');
+              b.className = 'opt-btn text-left px-4 py-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-medium text-sm';
+              b.innerHTML = '<span class="font-bold mr-2 text-slate-400">' + String.fromCharCode(65 + i) + '</span>' + opt.label;
+              b.addEventListener('click', () => {
+                if (b.disabled) return;
+                record(opt.correct); setStability(opt.delta); if (opt.badge) awardBadge(opt.badge, BADGE_LABELS[opt.badge]);
+                optsWrap.querySelectorAll('button').forEach(x => x.classList.remove('wrong'));
+                if (opt.correct) {
+                  optsWrap.querySelectorAll('button').forEach(x => x.disabled = true);
+                  b.classList.add('correct');
+                  fbInner.className = 'mt-3 p-3 rounded-xl text-sm bg-green-50 text-green-800 ring-1 ring-green-200';
+                  fbInner.innerHTML = '<strong>✓ Richtig.</strong> ' + opt.fb;
+                  fbWrap.classList.add('show');
+                  const nb = document.createElement('button');
+                  nb.className = 'case-next mt-4 w-full px-4 py-3 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700 transition';
+                  nb.textContent = 'Weiter ▶'; nb.addEventListener('click', nextPhase);
+                  box.appendChild(nb);
+                } else {
+                  b.classList.add('wrong');
+                  fbInner.className = 'mt-3 p-3 rounded-xl text-sm bg-rose-50 text-rose-800 ring-1 ring-rose-200';
+                  fbInner.innerHTML = '<strong>✗ Falsch.</strong> ' + opt.fb + ' <span class="block mt-1 text-rose-600">Versuchen Sie es erneut.</span>';
+                  fbWrap.classList.add('show'); maybeSeizure();
+                }
+              });
+              optsWrap.appendChild(b);
+            });
+          }
+        }
+        box.style.transition = 'opacity .4s ease'; box.style.opacity = '1';
+      }, 180);
+    }
+
+    function nextPhase() { if (caseState.phase < PHASES.length - 1) { caseState.phase++; renderPhase(); } }
+
+    /* ===== KRAMPFANFALL ===== */
+    function maybeSeizure() { if (!caseState.diagnosed && GameState.stability < 40 && !caseState.seizing) playSeizure(); }
+    function playSeizure() {
+      caseState.seizing = true;
+      const patient = document.getElementById('case-patient'), flash = document.getElementById('seizure-flash'), banner = document.getElementById('case-seizure-banner');
+      if (patient) patient.classList.add('seizing');
+      flash.classList.add('show'); banner.classList.remove('hidden');
+      setTimeout(() => { if (patient) patient.classList.remove('seizing'); flash.classList.remove('show'); caseState.seizing = false; }, 3800);
+    }
+    function stopSeizure() {
+      const patient = document.getElementById('case-patient');
+      if (patient) patient.classList.remove('seizing');
+      document.getElementById('seizure-flash').classList.remove('show');
+      document.getElementById('case-seizure-banner').classList.add('hidden');
+    }
+
+    /* ===== OUTCOME ===== */
+    function renderOutcome(box) {
+      setArmed([]);
+      const s = GameState.stability; let title, desc, color, good = false;
+      if (s >= 75 && GameState.wrong <= 1) { title = 'Patient stabilisiert – hervorragend!'; desc = 'Sie haben die Porphyrie früh erkannt, schnell diagnostiziert und korrekt behandelt.'; color = 'text-emerald-600'; good = true; }
+      else if (s >= 40) { title = 'Patient stabilisiert'; desc = 'Der Patient ist stabil – einige Entscheidungen haben aber wertvolle Zeit gekostet.'; color = 'text-amber-600'; }
+      else { title = 'Kritischer Verlauf'; desc = 'Der Patient konnte stabilisiert werden, der Verlauf war jedoch kritisch. Die Diagnose sollte früher über den Urin gesichert werden.'; color = 'text-rose-600'; }
+      box.innerHTML = '<div class="flex items-center gap-2"><span class="text-xs font-semibold uppercase tracking-wide text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full">Abschluss</span></div>' +
+        '<h3 class="mt-3 text-xl font-bold ' + color + '">' + title + '</h3><p class="mt-2 text-sm text-slate-600">' + desc + '</p>' +
+        '<div class="mt-4 grid grid-cols-3 gap-2 text-center">' +
+          '<div class="rounded-xl bg-slate-50 p-3"><div class="text-xl font-bold text-emerald-600">' + s + '%</div><div class="text-[10px] text-slate-500">Stabilität</div></div>' +
+          '<div class="rounded-xl bg-slate-50 p-3"><div class="text-xl font-bold text-blue-600">' + GameState.correct + '</div><div class="text-[10px] text-slate-500">richtig</div></div>' +
+          '<div class="rounded-xl bg-slate-50 p-3"><div class="text-xl font-bold text-violet-600">' + GameState.badges.size + '</div><div class="text-[10px] text-slate-500">Abzeichen</div></div></div>' +
+        '<button id="case-cert" class="mt-5 w-full px-4 py-3 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700 transition">🏆 Zertifikat anzeigen</button>' +
+        '<button id="case-restart" class="mt-2 w-full px-4 py-3 rounded-xl bg-white ring-1 ring-slate-300 text-slate-700 font-semibold hover:bg-slate-50 transition">Neu starten</button>';
+      box.querySelector('#case-cert').addEventListener('click', openCert);
+      box.querySelector('#case-restart').addEventListener('click', startCase);
+      if (good) launchConfetti();
+    }
+
+    /* ===== ZERTIFIKAT ===== */
+    const certOverlay = document.getElementById('cert-overlay');
+    function openCert() {
+      const name = (document.getElementById('cert-input').value || '').trim();
+      document.getElementById('cert-name').textContent = name || 'Teilnehmer:in';
+      document.getElementById('cert-stability').textContent = GameState.stability + '%';
+      document.getElementById('cert-correct').textContent = GameState.correct;
+      document.getElementById('cert-badgecount').textContent = GameState.badges.size;
+      document.getElementById('cert-date').textContent = 'Datum: ' + new Date().toLocaleDateString('de-DE');
+      const bWrap = document.getElementById('cert-badges'); bWrap.innerHTML = '';
+      if (GameState.badges.size === 0) bWrap.innerHTML = '<span class="text-xs text-slate-400">Keine Abzeichen erreicht</span>';
+      else GameState.badges.forEach(id => { const c = document.createElement('span'); c.className = 'inline-flex items-center gap-1 text-xs font-medium bg-violet-50 text-violet-700 ring-1 ring-violet-200 px-3 py-1 rounded-full'; c.innerHTML = '🏅 ' + (BADGE_LABELS[id] || id); bWrap.appendChild(c); });
+      certOverlay.classList.remove('hidden'); certOverlay.classList.add('flex');
+      requestAnimationFrame(() => certOverlay.querySelector('.panel-card').classList.add('show'));
+    }
+    function closeCert() {
+      const card = certOverlay.querySelector('.panel-card'); card.classList.remove('show');
+      setTimeout(() => { certOverlay.classList.add('hidden'); certOverlay.classList.remove('flex'); }, 300);
+    }
+    document.getElementById('cert-input').addEventListener('input', (e) => { document.getElementById('cert-name').textContent = e.target.value.trim() || 'Teilnehmer:in'; });
+    document.getElementById('cert-print').addEventListener('click', () => window.print());
+    document.getElementById('cert-close').addEventListener('click', closeCert);
+    certOverlay.addEventListener('click', (e) => { if (e.target === certOverlay) closeCert(); });
+
+    /* ===== INIT ===== */
+    updateVitals();
+    setActiveTab(0);
+  </script>
+</body>
+</html>
